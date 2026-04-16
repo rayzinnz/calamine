@@ -318,7 +318,8 @@ impl<RS: Read + Seek> Xlsb<RS> {
                     // BrtBundleSh
                     let len = iter.fill_buffer(&mut buf)?;
                     let rel_len = read_u32(&buf[8..len]);
-                    if rel_len != 0xFFFF_FFFF {
+                    // if rel_len != 0xFFFF_FFFF {
+                    if rel_len < 1_000_000_000 {
                         let rel_len = rel_len as usize * 2;
                         let relid = &buf[12..12 + rel_len];
                         // converts utf16le to utf8 for BTreeMap search
