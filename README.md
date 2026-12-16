@@ -2,9 +2,6 @@
 
 An Excel/OpenDocument Spreadsheets file reader/deserializer, in pure Rust.
 
-[![GitHub CI Rust tests](https://github.com/tafia/calamine/workflows/Rust/badge.svg)](https://github.com/tafia/calamine/actions)
-[![Build status](https://ci.appveyor.com/api/projects/status/njpnhq54h5hxsgel/branch/master?svg=true)](https://ci.appveyor.com/project/tafia/calamine/branch/master)
-
 [Documentation](https://docs.rs/calamine/)
 
 ## Description
@@ -122,6 +119,31 @@ opening the workbook with default settings.
 As a result, setting the header row only applies afterward and does not
 provide any performance benefits.
 
+### Reader: Streaming cells
+
+For `xlsx` and `xlsb` files, `worksheet_cells_reader()` reads the cells of a
+worksheet one at a time, in row order, without loading the whole worksheet into
+memory. This is useful for very large worksheets, or when only the first rows,
+such as the header row, are needed.
+
+```rust
+use calamine::{Xlsx, open_workbook};
+
+let mut excel: Xlsx<_> = open_workbook("file.xlsx").unwrap();
+let mut reader = excel.worksheet_cells_reader("Sheet1").unwrap();
+
+// Read the cells of the first row only.
+while let Some(cell) = reader.next_cell().unwrap() {
+    let (row, col) = cell.get_position();
+    if row > 0 {
+        break;
+    }
+    println!("row={row}, col={col}, value={:?}", cell.get_value());
+}
+```
+
+See also the `cell_stream.rs` example.
+
 ### Reader: More complex
 
 Let's assume
@@ -179,6 +201,14 @@ for s in sheets {
                 .count(),
              s);
 }
+```
+
+## Add Calamine to your Rust project
+
+Add the `calamine` dependency to the project's `Cargo.toml` file as follows:
+
+```bash
+$ cargo add calamine
 ```
 
 
@@ -399,7 +429,10 @@ Many (most) parts of the specifications are not implemented, the focus has been 
 The main unsupported items are:
 
 - no support for writing excel files, this is a read-only library
-- no support for reading extra content, such as formatting, excel parameter, encrypted components etc ...
+- limited support for reading cell formatting: XLSX cell styles (font, fill,
+  borders, alignment and number format) can be read with `worksheet_style()`,
+  but there is no formatting support for the other file formats, or for other
+  extra content such as excel parameters, encrypted components etc ...
 - no support for reading VB for opendocuments
 
 ## Credits
